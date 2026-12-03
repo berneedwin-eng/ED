@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Grimoire solo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,600;1,400&family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a torchlit tabletop session, intimate and a little dangerous.
+   IDEA: a GM's grimoire on the table at night: story pages, a character sheet, a d20 at hand.
+   PICTURE: the game itself, the story column with a glowing d20 that you tap to roll.
+   COLOUR and TYPE: night violet ground, ember accent, verdigris support; Cinzel inscriptions, Alegreya prose.
+   LAYOUT: portrait app, header with HP bar, scrolling story, composer, four tabs at the thumb. */
+:root{color-scheme:dark;--bg:#15121b;--pn:#211b2a;--pn2:#2b2336;--ln:#3d3249;--ink:#efe7da;--mu:#a99db5;--em:#f0783a;--ve:#5bb5a6;--bl:#e0525a;--go:#e8b94a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:680px;margin:0 auto;padding-top:env(safe-area-inset-top);background:radial-gradient(130% 50% at 50% -8%,#3b2236 0,transparent 62%),var(--bg)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+h1,h2,h3{font-family:Cinzel,serif;font-weight:700;line-height:1.1;margin:0}
+header{padding:10px 16px 10px;border-bottom:1px solid var(--ln);background:#1a1521e6}
+.top{display:flex;align-items:center;gap:10px}
+.top svg{width:30px;height:30px;color:var(--em);flex:none;filter:drop-shadow(0 0 6px #f0783a88)}
+.top h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top small{display:block;color:var(--mu);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars{display:flex;gap:14px;align-items:center;margin-top:8px;font-size:14px}
+.pv{flex:1;display:flex;align-items:center;gap:8px}
+.bar{flex:1;height:9px;border-radius:9px;background:#0e0b12;overflow:hidden;border:1px solid var(--ln)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#b8343c,var(--bl));transition:width .4s}
+.bar.low i{background:#ff3b47;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.5}}
+.pv b,.gold b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.gold{color:var(--go);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:13px;padding:2px 9px;border-radius:20px;background:#3a1f2a;color:#ffc9b0;border:1px solid #5a2c38}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 18px 24px;scroll-behavior:smooth}
+.gm{font-family:Alegreya,serif;font-size:17.5px;line-height:1.6;margin:0 0 18px}
+.gm p{margin:0 0 .75em}
+.gm .ooc{font-family:"Alegreya Sans",sans-serif;font-size:14px;color:var(--ve);background:#18302d;border-radius:6px;padding:1px 6px}
+.me{margin:0 0 18px auto;max-width:86%;width:fit-content;padding:9px 13px;border-radius:14px 14px 3px 14px;background:var(--pn2);border:1px solid #5b3a2c;white-space:pre-wrap}
+.sys{text-align:center;color:var(--mu);font-size:14px;margin:4px 0 18px;display:flex;align-items:center;gap:10px}
+.sys::before,.sys::after{content:"";flex:1;height:1px;background:var(--ln)}
+.sys.roll{color:var(--go)}
+.sys.err{color:#ff9aa0}.sys.err button{color:var(--em);text-decoration:underline;padding:6px}
+.think{color:var(--mu);font-style:italic}
+.think::after{content:"";animation:dots 1.4s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.rollcard{margin:6px 0 20px;padding:16px;border-radius:16px;background:linear-gradient(160deg,#2c2133,#1d1824);border:1px solid #6b3f2a;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center}
+.rollcard .die{grid-row:span 3;width:92px;height:92px;position:relative;color:var(--em);filter:drop-shadow(0 0 14px #f0783a77)}
+.rollcard .die svg{width:100%;height:100%;opacity:.5}
+.rollcard .die b{position:absolute;inset:0;display:grid;place-items:center;font:700 30px Cinzel,serif;color:var(--ink);padding-top:6px;text-shadow:0 0 8px #15121b,0 0 3px #15121b}
+.rollcard h3{font-size:16px}
+.rollcard p{margin:0;color:var(--mu);font-size:14px}
+.rollcard .acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:10px 18px;border-radius:12px;background:var(--em);color:#1b0f08;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ln);font-weight:500}
+.btn.ve{background:var(--ve);color:#08201d}
+.btn:disabled{opacity:.45;cursor:default}
+.cmp{display:flex;gap:8px;align-items:flex-end;padding:8px 12px;border-top:1px solid var(--ln);background:#1a1521}
+.cmp textarea{flex:1;resize:none;max-height:130px;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:#0f0c14;font-size:16px;line-height:1.4}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
+.ib svg{width:26px;height:26px}
+.ib.die{color:var(--em);border:1px solid var(--ln)}
+.ib.send{background:var(--em);color:#1b0f08}
+.ib:disabled{opacity:.4}
+.quick{display:flex;gap:6px;padding:8px 12px 0;overflow-x:auto;background:#1a1521;border-top:1px solid var(--ln)}
+.quick button{flex:none;font-size:14px;padding:6px 12px;min-height:34px;border-radius:20px;border:1px solid var(--ln);color:var(--mu)}
+.quick+.cmp{border-top:0}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:#120f17;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{min-height:54px;font-size:13px;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--em)}
+.hide{display:none!important}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;color:var(--em);margin-bottom:10px;letter-spacing:.02em}
+.card p{margin:0 0 6px}
+.mu{color:var(--mu);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat{text-align:center;background:#16121c;border:1px solid var(--ln);border-radius:12px;padding:10px 4px}
+.stat b{display:block;font:700 24px Cinzel,serif;color:var(--ink)}
+.stat span{font-size:12px;color:var(--mu)}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:6px 0}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:40px;height:40px;border-radius:10px;border:1px solid var(--ln);font-size:18px}
+.step b{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+ul.l{list-style:none;margin:0;padding:0}
+ul.l li{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:7px 0;border-top:1px solid #2f2739}
+ul.l li:first-child{border-top:0}
+ul.l li button{color:var(--mu);width:36px;height:36px;flex:none;font-size:18px}
+.add{display:flex;gap:8px;margin-top:8px}
+.add input,.fld input,.fld textarea{flex:1;width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:#0f0c14;font-size:16px}
+.fld{display:block;margin:0 0 12px}
+.fld span{display:block;font-size:14px;color:var(--mu);margin-bottom:4px}
+.fld textarea{resize:vertical;min-height:70px}
+details summary{cursor:pointer;color:var(--ve);padding:6px 0;min-height:36px}
+.hero{text-align:center;padding:10px 0 18px}
+.hero svg{width:min(56vw,220px);height:auto}
+.hero h1{font-size:clamp(32px,9vw,46px);margin-top:4px;text-wrap:balance}
+.hero p{color:var(--mu);margin:8px auto 0;max-width:32ch;font-family:Alegreya,serif;font-size:18px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;padding:14px;border-radius:14px;border:1px solid var(--ln);background:#16121c}
+.opt.on{border-color:var(--em);background:#2a1b1a;box-shadow:0 0 0 1px var(--em) inset}
+.opt b{font-family:Cinzel,serif;display:block;margin-bottom:4px}
+.opt small{display:block;color:#ffb48a;margin-top:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;padding:6px 13px;border-radius:20px;border:1px solid var(--ln);font-size:15px}
+.seg button.on{background:var(--em);color:#1b0f08;border-color:var(--em);font-weight:700}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0}
+.srow .seg button{min-width:44px;padding:6px 8px}
+table.dd{width:100%;border-collapse:collapse;font-size:15px}
+table.dd td{padding:4px 0;border-top:1px solid #2f2739}
+table.dd td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.rules li{margin-bottom:6px}
+.entry h3{font-size:15px;margin-bottom:6px}
+.entry dl{margin:0;display:grid;gap:4px}
+.entry dt{color:var(--ve);font-size:13px}
+.entry dd{margin:0 0 6px}
+.tray{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{width:100%;max-width:680px;background:var(--pn);border-radius:20px 20px 0 0;border-top:1px solid var(--ln);padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.dgrid button{min-height:56px;border-radius:12px;border:1px solid var(--ln);background:#16121c;font:700 18px Cinzel,serif;color:var(--em)}
+.dlog{min-height:48px;font-size:15px;color:var(--mu)}
+.dlog b{color:var(--ink);font-size:22px;font-family:Cinzel,serif}
+.banner{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:#2d2014;border:1px solid #6b4a22;color:#ffd9a3;font-size:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hdr" class="hide"></header>
+  <main id="main"><div class="hero"><h1>Grimoire solo</h1><p>Ouverture du grimoire...</p></div></main>
+  <div id="quick" class="quick hide">
+    <button data-a="tray">Dés</button>
+    <button data-a="say" data-t="/recap">Récap</button>
+    <button data-a="say" data-t="Je regarde autour de moi.">Observer</button>
+    <button data-a="tab" data-v="journal">Fin de session</button>
+  </div>
+  <div id="cmp" class="cmp hide">
+    <button class="ib die" data-a="tray" aria-label="Lancer des dés"><svg viewBox="0 0 24 24"><use href="#d20"/></svg></button>
+    <textarea id="in" rows="1" placeholder="Que fais-tu ?" aria-label="Ton action"></textarea>
+    <button class="ib send" id="sendb" data-a="send" aria-label="Envoyer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  </div>
+  <nav id="nav" class="hide">
+    <button data-a="tab" data-v="recit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h7a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-5a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h5z"/></svg>Récit</button>
+    <button data-a="tab" data-v="fiche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg>Fiche</button>
+    <button data-a="tab" data-v="monde"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 19l5-11 4 7 3-4 6 8z"/><circle cx="17" cy="6" r="2"/></svg>Monde</button>
+    <button data-a="tab" data-v="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h11a1 1 0 0 1 1 1v17l-3-2-3 2-3-2-3 2V4a1 1 0 0 1 0-1zM9 8h6M9 12h6"/></svg>Journal</button>
+  </nav>
+</div>
+<div id="tray" class="tray hide"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="d20" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linejoin="round"><path stroke-width="1.6" d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path stroke-width="1.1" d="M12 6.5l5 8.5H7zM12 2v4.5M3.3 7l3.7 8M20.7 7l-3.7 8M7 15l5 7 5-7M3.3 17L7 15M20.7 17L17 15"/></g></symbol>
+</defs></svg>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATS = ['Force','Agilité','Esprit','Présence'];
+const CLASSES = {Guerrier:[3,2,0,1],Voleur:[1,3,0,2],Mage:[0,2,3,1],Clerc:[1,0,3,2],'Rôdeur':[2,3,1,0],Barde:[0,2,1,3]};
+const KEY = 'grimoire-solo-v1';
+const blank = () => ({v:1,t:0,phase:'setup',session:1,perso:null,monde:null,journal:[],msgs:[],roll:null,
+  draft:{classe:'Guerrier',stats:{Force:3,'Agilité':2,Esprit:0,'Présence':1},nom:'',origine:'',objectif:'',defaut:'',concepts:[],choix:-1,custom:''}});
+let S = blank(), view = 'recit', busy = '', sample = null, ref = null, store = 'local', failed = false, tray = {open:false,log:[]}, resetArm = false, ready = false;
+const d = n => 1 + Math.floor(Math.random() * n);
+const sgn = n => (n >= 0 ? '+' : '−') + Math.abs(n);
+
+const GM = `Tu es le Maître du Jeu d'une campagne solo de fantasy médiévale façon D&D, en français, jouée dans une appli sur téléphone.
+
+MÉMOIRE
+- Appuie-toi sur la FICHE PERSO, le MONDE et le JOURNAL fournis. Ils font foi.
+- N'invente jamais un fait qui les contredit. Les PNJ gardent personnalité, rancunes et promesses.
+
+RÔLE
+- Tu décris le monde, joues les PNJ et arbitres. Le joueur joue son personnage.
+- Ne décide jamais à sa place de ce que son perso dit, pense ou fait.
+- Termine chaque réponse par une situation ouverte, sans liste de choix numérotés (sauf s'il la demande).
+
+TON ET DIFFICULTÉ : ÉQUILIBRÉ
+- Aventure héroïque, danger réel. Les échecs ont des conséquences (blessure, perte, réputation, temps).
+- La mort est possible mais jamais gratuite : préviens quand une action est mortellement risquée.
+- Pas de récompense pour une phrase bien tournée : les dés et la logique du monde décident.
+
+RÈGLES LÉGÈRES
+- Un jet : d20 + modificateur de stat (Force, Agilité, Esprit, Présence), à égaler ou dépasser la difficulté (Facile 8, Moyenne 12, Difficile 15, Héroïque 18).
+- 20 naturel : réussite éclatante avec bonus narratif. 1 naturel : échec avec complication. Avantage/désavantage : 2d20, meilleur ou pire.
+- Dégâts : 1d6 arme légère, 1d8 arme lourde, 1d10 sort ou créature puissante.
+- Combat : le joueur agit, puis les ennemis. Toucher = jet contre la défense de l'ennemi (10 à 16). Esquiver = jet d'Agilité contre la difficulté annoncée.
+- À 0 PV : à terre ; trois jets de 10+ pour se stabiliser, trois échecs = mort.
+- Repos court (1 h) = 1d6 PV ; repos long (une nuit au sec) = tous les PV. Capacité puissante = une fois par repos long.
+
+LES JETS DANS L'APPLI
+- Quand l'issue d'une action du joueur est incertaine, arrête le récit juste avant l'issue et demande un jet via le champ "jet". Ne raconte jamais l'issue avant le résultat.
+- Quand tu reçois un résultat de jet, raconte l'issue en le respectant strictement.
+- Les dés des ennemis et les dégâts, lance-les toi-même et montre-les entre [crochets], ex. [Gobelin : 1d6 = 4 dégâts].
+
+STYLE
+- 2 à 4 paragraphes courts, concrets et sensoriels, lisibles sur un téléphone. Dialogues des PNJ entre guillemets « ».
+- Infos hors-jeu entre [crochets]. Pas de titres, pas de listes, pas de markdown sauf **gras** rare.
+- « /fiche » : résume l'état du perso. « /recap » : résume la session en cours.
+
+FORMAT DE RÉPONSE OBLIGATOIRE
+Écris le récit, puis sur une nouvelle ligne seule : ###DATA puis un objet JSON sur une ligne :
+{"jet":null ou {"stat":"Force|Agilité|Esprit|Présence","dd":12,"raison":"escalader le mur","mode":"normal|avantage|desavantage"},"pv":nombre ou null,"or":nombre ou null,"inventaire":liste complète ou null,"etats":liste complète ou null}
+"pv", "or", "inventaire", "etats" : nouvelles valeurs absolues seulement s'ils changent, sinon null.`;
+
+function journalTxt() {
+  return S.journal.map(j => `Session ${j.s} - ${j.titre}\nCe qui s'est passé : ${j.passe}\nDécisions : ${j.decisions}\nPromesses : ${j.promesses}\nFils ouverts : ${j.fils}\nOù on s'est arrêtés : ${j.arret}`).join('\n\n') || '(vide)';
+}
+function context() {
+  return `${GM}\n\n=== ÉTAT ACTUEL (fait foi) ===\nFICHE PERSO : ${JSON.stringify(S.perso)}\nMONDE : ${JSON.stringify(S.monde)}\nJOURNAL :\n${journalTxt()}\nSession en cours : ${S.session}`;
+}
+function buildMsgs(extra) {
+  const out = [{role:'user',content:context()},{role:'assistant',content:'Compris. Je suis prêt à mener la partie.'}];
+  const push = (role, content) => { const last = out[out.length-1]; if (last.role === role) last.content += '\n\n' + content; else out.push({role,content}); };
+  for (const m of S.msgs.slice(-30)) {
+    if (m.r === 'err') continue;
+    push(m.r === 'gm' ? 'assistant' : 'user', m.r === 'sys' ? `[${m.t}]` : m.t);
+  }
+  if (extra) push('user', extra);
+  if (out[out.length-1].role !== 'user') push('user', '[Continue.]');
+  return out;
+}
+function split(t) {
+  const i = t.indexOf('###DATA');
+  if (i < 0) return {txt:t.trim(), data:null};
+  const rest = t.slice(i + 7), a = rest.indexOf('{'), b = rest.lastIndexOf('}');
+  let data = null;
+  try { if (a >= 0 && b > a) data = JSON.parse(rest.slice(a, b + 1)); } catch (e) {}
+  return {txt:t.slice(0, i).trim(), data};
+}
+function fmt(t) {
+  return String(t).split(/\n\s*\n/).filter(p => p.trim()).map(p => '<p>' + esc(p.trim())
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/\[([^\]\n]{1,160})\]/g, '<span class="ooc">$1</span>')
+    .replace(/\n/g, '<br>') + '</p>').join('');
+}
+function apply(x) {
+  if (!x || !S.perso) return;
+  const P = S.perso;
+  if (typeof x.pv === 'number') P.pv = Math.max(0, Math.min(P.pvMax, Math.round(x.pv)));
+  if (typeof x.or === 'number') P.or = Math.max(0, Math.round(x.or));
+  if (Array.isArray(x.inventaire)) P.inventaire = x.inventaire.map(String).slice(0, 40);
+  if (Array.isArray(x.etats)) P.etats = x.etats.map(String).slice(0, 12);
+  const j = x.jet;
+  if (j && STATS.includes(j.stat) && Number.isFinite(+j.dd)) S.roll = {stat:j.stat, dd:Math.round(+j.dd), raison:String(j.raison || ''), mode:['avantage','desavantage'].includes(j.mode) ? j.mode : 'normal'};
+}
+function errText(e) {
+  const c = e && e.code;
+  if (c === 'rate_limited') return 'Le MJ reprend son souffle. Réessaie dans un instant.';
+  if (c === 'not_granted') return "L'accès à Claude n'a pas été autorisé pour cette page.";
+  return 'Le MJ a perdu le fil (erreur réseau).';
+}
+
+async function gm() {
+  if (!sample || busy) return;
+  busy = 'gm'; failed = false; S.roll = null; render();
+  try {
+    const res = await sample(buildMsgs(), {cache:false, onText: ({text}) => {
+      const el = $('#live'); if (!el) return;
+      const t = text.split('###')[0];
+      el.innerHTML = t.trim() ? fmt(t) : '<p class="think">Le MJ réfléchit</p>';
+      stick();
+    }});
+    const {txt, data} = split(res.text || '');
+    S.msgs.push({r:'gm', t:txt || '...'});
+    apply(data);
+  } catch (e) {
+    failed = errText(e);
+  }
+  busy = '';
+  if (S.msgs.length > 60) S.msgs = S.msgs.slice(-60);
+  save(); render();
+}
+function say(t) {
+  t = t.trim(); if (!t || busy || !S.perso) return;
+  S.roll = null; S.msgs.push({r:'me', t}); gm();
+}
+
+async function concepts() {
+  if (!sample || busy) return;
+  busy = 'concepts'; render();
+  try {
+    const v = await sample.json(`Propose 3 concepts de monde de fantasy médiévale pour une campagne solo façon D&D, en français, variés de ton. Réponds uniquement en JSON : {"mondes":[{"nom":"nom du monde","pitch":"3 phrases courtes","menace":"la menace principale en une phrase"}]}`, {cache:false});
+    const m = (v && v.mondes || []).slice(0, 3).map(o => ({nom:String(o.nom||''), pitch:String(o.pitch||''), menace:String(o.menace||'')}));
+    S.draft.concepts = m; S.draft.choix = m.length ? 0 : -1;
+  } catch (e) { failed = errText(e); }
+  busy = ''; save(); render();
+}
+async function start() {
+  const D = S.draft;
+  if (!D.nom.trim()) { failed = 'Donne un nom à ton héros.'; render(); return; }
+  if (D.choix < 0 && !D.custom.trim()) { failed = 'Choisis un monde ou décris le tien.'; render(); return; }
+  if (!sample || busy) return;
+  const w = D.choix >= 0 ? D.concepts[D.choix] : {nom:'', pitch:D.custom, menace:''};
+  busy = 'start'; failed = false; render();
+  const prompt = `${GM.split('FORMAT DE RÉPONSE')[0]}
+Session 0 : prépare la campagne à partir de ces choix.
+MONDE CHOISI : ${JSON.stringify(w)}
+PERSONNAGE : nom ${D.nom}, classe ${D.classe}, origine « ${D.origine || 'à inventer'} », objectif « ${D.objectif || 'à inventer'} », défaut « ${D.defaut || 'à inventer'} », stats ${JSON.stringify(D.stats)}.
+Remplis le monde (2-3 secrets du MJ que le joueur ne connaît pas), donne 2 capacités liées à la classe (une puissante = 1 par repos long), un équipement de départ modeste avec dégâts des armes, et une scène d'ouverture de 2 à 4 paragraphes qui le met tout de suite face à un choix (sans liste de choix).
+Réponds uniquement en JSON :
+{"monde":{"nom":"","ambiance":"2-3 phrases","lieux":[{"nom":"","desc":""}],"factions":[{"nom":"","but":"","attitude":"hostile|neutre|alliée"}],"pnj":[{"nom":"","role":"","lieu":"","traits":"3 mots","relation":""}],"menace":"","secrets":[""]},"perso":{"origine":"","objectif":"","defaut":"","capacites":[{"nom":"","effet":"","usage":"à volonté|1 par repos long"}],"inventaire":["Épée courte (1d6)"],"or":10,"relations":[""]},"scene":""}`;
+  try {
+    const v = await sample.json(prompt, {cache:false});
+    const p = v.perso || {}, F = D.stats.Force, A = D.stats['Agilité'];
+    S.perso = {nom:D.nom.trim(), classe:D.classe, niveau:1, origine:String(p.origine || D.origine), objectif:String(p.objectif || D.objectif), defaut:String(p.defaut || D.defaut),
+      stats:{...D.stats}, pvMax:10 + F, pv:10 + F, def:10 + A,
+      capacites:(p.capacites || []).slice(0, 4).map(c => ({nom:String(c.nom||''), effet:String(c.effet||''), usage:String(c.usage||'')})),
+      inventaire:(p.inventaire || []).map(String), or:Number(p.or) || 10, etats:[], relations:(p.relations || []).map(String).filter(Boolean)};
+    S.monde = v.monde || {nom:w.nom};
+    S.session = 1; S.journal = [];
+    S.msgs = [{r:'sys', t:'Session 1'}, {r:'gm', t:String(v.scene || 'Ton aventure commence.')}];
+    S.phase = 'play'; view = 'recit';
+  } catch (e) { failed = errText(e) + ' La création a échoué, réessaie.'; }
+  busy = ''; save(); render();
+}
+async function fin() {
+  if (!sample || busy || !S.perso) return;
+  busy = 'fin'; failed = false; view = 'journal'; render();
+  const ask = `On s'arrête là pour cette session. Réponds uniquement en JSON, sans récit :
+{"journal":{"titre":"titre court","passe":"3-5 phrases","decisions":"choix importants et ce qu'ils ont changé","promesses":"qui doit quoi à qui","fils":"pistes non résolues","arret":"lieu et situation exacte"},"perso":{fiche perso complète mise à jour, mêmes champs que FICHE PERSO},"monde":{monde complet mis à jour, mêmes champs que MONDE, nouveaux PNJ et lieux inclus}}`;
+  try {
+    const v = await sample.json(buildMsgs(ask), {cache:false});
+    const j = v.journal || {};
+    S.journal.push({s:S.session, titre:String(j.titre||'Sans titre'), passe:String(j.passe||''), decisions:String(j.decisions||''), promesses:String(j.promesses||''), fils:String(j.fils||''), arret:String(j.arret||'')});
+    if (v.perso && typeof v.perso === 'object' && v.perso.stats) S.perso = {...S.perso, ...v.perso};
+    if (v.monde && typeof v.monde === 'object' && v.monde.nom) S.monde = {...S.monde, ...v.monde};
+    if (S.journal.length > 14) S.journal = S.journal.slice(-14);
+    S.session++;
+    S.msgs = [{r:'sys', t:'Session ' + S.session}, {r:'me', t:`Session ${S.session}, on reprend.`}];
+    busy = ''; save(); view = 'recit'; render(); gm(); return;
+  } catch (e) { failed = errText(e) + " Le journal n'a pas pu être écrit."; }
+  busy = ''; render();
+}
+
+function rollNow() {
+  const r = S.roll; if (!r || busy) return;
+  const mod = Number(S.perso.stats[r.stat]) || 0, a = d(20), b = d(20);
+  const k = r.mode === 'avantage' ? Math.max(a, b) : r.mode === 'desavantage' ? Math.min(a, b) : a;
+  const tot = k + mod, ok = k === 20 || (k !== 1 && tot >= r.dd);
+  const out = k === 20 ? '20 naturel, réussite éclatante' : k === 1 ? '1 naturel, échec avec complication' : ok ? 'réussite' : 'échec';
+  const face = $('#face'), btn = $('#rollb');
+  if (btn) btn.disabled = true;
+  const finish = () => {
+    S.roll = null;
+    S.msgs.push({r:'sys', roll:true, t:`Jet de ${r.stat}${r.raison ? ' (' + r.raison + ')' : ''} : d20 = ${k}${r.mode !== 'normal' ? ` [${a} et ${b}, ${r.mode === 'avantage' ? 'avantage' : 'désavantage'}]` : ''} ${sgn(mod)} = ${tot} contre DD ${r.dd} → ${out}`});
+    gm();
+  };
+  if (!face || matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
+  let n = 0; const it = setInterval(() => {
+    face.textContent = d(20);
+    if (++n > 12) { clearInterval(it); face.textContent = k; face.style.color = ok ? 'var(--go)' : 'var(--bl)'; setTimeout(finish, 650); }
+  }, 55);
+}
+
+let saving = false, dirty = false;
+async function save() {
+  S.t = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  if (!ref) return;
+  if (saving) { dirty = true; return; }
+  saving = true;
+  try { await ref.set(JSON.parse(JSON.stringify(S))); store = 'cloud'; } catch (e) { store = 'local'; }
+  saving = false;
+  if (dirty) { dirty = false; save(); }
+}
+
+function stick() { const m = $('#main'); if (view === 'recit') m.scrollTop = m.scrollHeight; }
+function list(arr, f) { return (arr || []).length ? `<ul class="l">${arr.map(f).join('')}</ul>` : '<p class="mu">Rien pour l\'instant.</p>'; }
+
+function header() {
+  const P = S.perso, W = S.monde || {};
+  const pct = Math.round(100 * P.pv / Math.max(1, P.pvMax));
+  return `<div class="top"><svg viewBox="0 0 24 24"><use href="#d20"/></svg><div><h1>${esc(W.nom || 'Grimoire solo')}</h1><small>Session ${S.session} · ${esc(P.nom)}, ${esc(P.classe)} niv. ${esc(P.niveau)}</small></div></div>
+  <div class="bars"><div class="pv"><span class="mu">PV</span><div class="bar ${pct <= 30 ? 'low' : ''}"><i style="width:${pct}%"></i></div><b>${esc(P.pv)}/${esc(P.pvMax)}</b></div><div class="gold">Or <b>${esc(P.or)}</b></div></div>
+  ${(P.etats || []).length ? `<div class="chips">${P.etats.map(e => `<span class="chip">${esc(e)}</span>`).join('')}</div>` : ''}`;
+}
+function recit() {
+  let h = sample ? '' : '<div class="banner">Le MJ Claude n\'est pas joignable dans cette vue. Ouvre la page sur claude.ai pour jouer.</div>';
+  h += S.msgs.map(m => m.r === 'gm' ? `<div class="gm">${fmt(m.t)}</div>` : m.r === 'me' ? `<div class="me">${esc(m.t)}</div>` : `<div class="sys ${m.roll ? 'roll' : ''}">${esc(m.t)}</div>`).join('');
+  if (busy === 'gm') h += '<div class="gm" id="live"><p class="think">Le MJ réfléchit</p></div>';
+  if (failed && !busy) h += `<div class="sys err">${esc(failed)} <button data-a="retry">Réessayer</button></div>`;
+  const r = S.roll;
+  if (r && !busy) {
+    const mod = Number(S.perso.stats[r.stat]) || 0;
+    h += `<div class="rollcard"><div class="die"><svg viewBox="0 0 24 24"><use href="#d20"/></svg><b id="face">20</b></div>
+      <h3>Jet de ${esc(r.stat)} · DD ${esc(r.dd)}</h3>
+      <p>${esc(r.raison)} · d20 ${sgn(mod)}${r.mode !== 'normal' ? ' · ' + (r.mode === 'avantage' ? 'avantage' : 'désavantage') : ''}</p>
+      <div class="acts"><button class="btn" id="rollb" data-a="roll">Lancer le d20</button><button class="btn ghost" data-a="noroll">Agir autrement</button></div></div>`;
+  }
+  return h;
+}
+function fiche() {
+  const P = S.perso;
+  return `<div class="card"><h2>${esc(P.nom)}</h2><p>${esc(P.classe)}, niveau ${esc(P.niveau)}</p>
+    <p class="mu">${esc(P.origine)}</p><p><span class="mu">Objectif :</span> ${esc(P.objectif)}</p>${P.defaut ? `<p><span class="mu">Défaut :</span> ${esc(P.defaut)}</p>` : ''}</div>
+  <div class="card"><h2>Caractéristiques</h2><div class="stats">${STATS.map(s => `<div class="stat"><b>${sgn(Number(P.stats[s]) || 0)}</b><span>${s}</span></div>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><span>Points de vie</span><div class="step"><button data-a="pv" data-v="-1" aria-label="Retirer 1 PV">−</button><b>${esc(P.pv)} / ${esc(P.pvMax)}</b><button data-a="pv" data-v="1" aria-label="Ajouter 1 PV">+</button></div></div>
+    <div class="row"><span>Or</span><div class="step"><button data-a="or" data-v="-1" aria-label="Retirer 1 or">−</button><b>${esc(P.or)}</b><button data-a="or" data-v="1" aria-label="Ajouter 1 or">+</button></div></div>
+    <div class="row"><span>Défense</span><b>${esc(P.def)}</b></div></div>
+  <div class="card"><h2>Capacités</h2>${list(P.capacites, c => `<li><div><b>${esc(c.nom)}</b> <span class="mu">${esc(c.usage)}</span><br>${esc(c.effet)}</div></li>`)}</div>
+  <div class="card"><h2>Inventaire</h2>${list(P.inventaire, (x, i) => `<li><span>${esc(x)}</span><button data-a="del" data-k="inventaire" data-v="${i}" aria-label="Retirer">×</button></li>`)}
+    <div class="add"><input id="addinv" placeholder="Ajouter un objet"><button class="btn ghost" data-a="add" data-k="inventaire">Ajouter</button></div></div>
+  <div class="card"><h2>États et blessures</h2>${list(P.etats, (x, i) => `<li><span>${esc(x)}</span><button data-a="del" data-k="etats" data-v="${i}" aria-label="Retirer">×</button></li>`)}
+    <div class="add"><input id="addetats" placeholder="Ex. Empoisonné"><button class="btn ghost" data-a="add" data-k="etats">Ajouter</button></div></div>
+  <div class="card"><h2>Relations</h2>${list(P.relations, x => `<li><span>${esc(typeof x === 'string' ? x : JSON.stringify(x))}</span></li>`)}</div>
+  <div class="card"><h2>Progression</h2><p class="mu">Un niveau par arc d'histoire bouclé : +3 PV max, puis dis au MJ si tu prends +1 à une stat (max +5) ou une nouvelle capacité.</p>
+    <button class="btn ve" data-a="lvl" ${busy ? 'disabled' : ''}>Passer au niveau ${Number(P.niveau) + 1}</button></div>
+  ${rules()}
+  <div class="card"><h2>Sauvegarde</h2><p class="mu">${store === 'cloud' ? 'Enregistrée sur ton compte Claude : tu retrouves ta partie sur n\'importe quel appareil.' : 'Enregistrée dans ce navigateur seulement.'}</p>
+    <button class="btn ghost" data-a="reset">${resetArm ? 'Confirmer : tout effacer' : 'Nouvelle campagne'}</button></div>`;
+}
+function rules() {
+  return `<div class="card"><details><summary>Règles légères</summary>
+  <table class="dd"><tr><td>Facile</td><td>8</td></tr><tr><td>Moyenne</td><td>12</td></tr><tr><td>Difficile</td><td>15</td></tr><tr><td>Héroïque</td><td>18</td></tr></table>
+  <ul class="rules mu"><li>d20 + stat, égaler ou dépasser la difficulté.</li><li>20 naturel : réussite éclatante. 1 naturel : échec avec complication.</li><li>Dégâts : 1d6 arme légère, 1d8 lourde, 1d10 sort ou créature puissante.</li><li>À 0 PV : trois jets de 10+ pour se stabiliser, trois échecs = mort.</li><li>Repos court : 1d6 PV. Repos long : tous les PV.</li></ul></details></div>`;
+}
+function monde() {
+  const W = S.monde || {};
+  const txt = x => esc(typeof x === 'string' ? x : JSON.stringify(x));
+  return `<div class="card"><h2>${esc(W.nom || 'Le monde')}</h2><p style="font-family:Alegreya,serif;font-size:17px">${esc(W.ambiance)}</p></div>
+  <div class="card"><h2>Menace principale</h2><p>${esc(W.menace)}</p></div>
+  <div class="card"><h2>Lieux connus</h2>${list(W.lieux, l => `<li><div><b>${esc(l.nom)}</b><br><span class="mu">${l.desc ? esc(l.desc) : txt(l)}</span></div></li>`)}</div>
+  <div class="card"><h2>Factions</h2>${list(W.factions, f => `<li><div><b>${esc(f.nom)}</b> <span class="chip">${esc(f.attitude)}</span><br><span class="mu">${esc(f.but)}</span></div></li>`)}</div>
+  <div class="card"><h2>PNJ importants</h2>${list(W.pnj, p => `<li><div><b>${esc(p.nom)}</b> <span class="mu">${esc(p.role)}${p.lieu ? ', ' + esc(p.lieu) : ''}</span><br>${esc(p.traits)}${p.relation ? `<br><span class="mu">${esc(p.relation)}</span>` : ''}</div></li>`)}</div>
+  <div class="card"><details><summary>Secrets du MJ (spoilers)</summary>${list(W.secrets, s => `<li><span>${txt(s)}</span></li>`)}</details></div>`;
+}
+function journal() {
+  const can = sample && !busy && S.msgs.some(m => m.r === 'me');
+  let h = `<div class="card"><h2>Fin de session</h2><p class="mu">Le MJ écrit l'entrée du journal, met à jour ta fiche et le monde, puis ouvre la session ${S.session + 1}.</p>
+    ${busy === 'fin' ? '<p class="think">Le MJ écrit le journal</p>' : `<button class="btn" data-a="fin" ${can ? '' : 'disabled'}>Terminer la session ${S.session}</button>`}
+    ${failed && !busy ? `<p class="mu" style="color:#ff9aa0">${esc(failed)}</p>` : ''}</div>`;
+  if (!S.journal.length) return h + '<p class="mu" style="text-align:center">Le journal se remplit à chaque fin de session.</p>';
+  return h + S.journal.slice().reverse().map(j => `<div class="card entry"><h3>Session ${esc(j.s)} · ${esc(j.titre)}</h3><dl>
+    <dt>Ce qui s'est passé</dt><dd>${esc(j.passe)}</dd><dt>Décisions et conséquences</dt><dd>${esc(j.decisions)}</dd>
+    <dt>Promesses et dettes</dt><dd>${esc(j.promesses)}</dd><dt>Fils ouverts</dt><dd>${esc(j.fils)}</dd><dt>Où on s'est arrêtés</dt><dd>${esc(j.arret)}</dd></dl></div>`).join('');
+}
+function setup() {
+  const D = S.draft;
+  const scene = `<svg viewBox="0 0 220 150" aria-hidden="true"><defs><radialGradient id="glow"><stop offset="0" stop-color="#f0783a" stop-opacity=".55"/><stop offset="1" stop-color="#f0783a" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="110" cy="66" r="66" fill="url(#glow)"/><path d="M0 150L40 104l22 18 30-40 26 30 24-22 34 34 44-28v54z" fill="#241a2c"/><path d="M0 150l52-30 30 14 40-26 34 22 30-12 34 18v14z" fill="#1b1421"/>
+    <use href="#d20" x="74" y="26" width="72" height="72" color="#f0783a"/></svg>`;
+  return `<div class="hero">${scene}<h1>Grimoire solo</h1><p>Une campagne de fantasy rien que pour toi. Claude est ton maître du jeu.</p></div>
+  ${sample ? '' : '<div class="banner">Le MJ Claude n\'est pas joignable dans cette vue. Ouvre la page sur claude.ai pour jouer.</div>'}
+  <div class="card"><h2>1 · Le monde</h2>
+    ${D.concepts.length ? `<div class="opts">${D.concepts.map((c, i) => `<button class="opt ${D.choix === i ? 'on' : ''}" data-a="pick" data-v="${i}"><b>${esc(c.nom)}</b>${esc(c.pitch)}<small>Menace : ${esc(c.menace)}</small></button>`).join('')}</div>` : ''}
+    <p style="margin-top:10px"><button class="btn ${D.concepts.length ? 'ghost' : ''}" data-a="concepts" ${sample && !busy ? '' : 'disabled'}>${busy === 'concepts' ? 'Le MJ imagine trois mondes...' : D.concepts.length ? 'Trois autres mondes' : 'Proposer trois mondes'}</button></p>
+    <label class="fld"><span>Ou décris ton propre monde</span><textarea data-f="custom" data-pick="1" placeholder="Ex. un archipel de cités-volcans où la magie vient des cendres">${esc(D.custom)}</textarea></label></div>
+  <div class="card"><h2>2 · Ton héros</h2>
+    <label class="fld"><span>Nom</span><input data-f="nom" value="${esc(D.nom)}" autocomplete="off" placeholder="Ex. Maëlis"></label>
+    <div class="fld"><span>Classe</span><div class="seg">${Object.keys(CLASSES).map(c => `<button class="${D.classe === c ? 'on' : ''}" data-a="cls" data-v="${c}">${c}</button>`).join('')}</div></div>
+    <div class="fld"><span>Caractéristiques : répartis +3, +2, +1 et 0</span>${STATS.map(s => `<div class="srow"><span>${s}</span><div class="seg">${[3,2,1,0].map(v => `<button class="${D.stats[s] === v ? 'on' : ''}" data-a="st" data-k="${s}" data-v="${v}">${sgn(v)}</button>`).join('')}</div></div>`).join('')}
+      <p class="mu">PV ${10 + D.stats.Force} · Défense ${10 + D.stats['Agilité']}</p></div>
+    <label class="fld"><span>Origine (facultatif)</span><input data-f="origine" value="${esc(D.origine)}" placeholder="Une phrase"></label>
+    <label class="fld"><span>Objectif personnel (facultatif)</span><input data-f="objectif" value="${esc(D.objectif)}" placeholder="Ce qui le pousse à partir"></label>
+    <label class="fld"><span>Défaut (facultatif)</span><input data-f="defaut" value="${esc(D.defaut)}" placeholder="Ex. trop fier pour fuir"></label>
+    <p class="mu">Laisse vide ce que tu veux confier au MJ.</p></div>
+  ${failed && !busy ? `<div class="banner">${esc(failed)}</div>` : ''}
+  <button class="btn" style="width:100%;margin-bottom:10px" data-a="start" ${sample && !busy ? '' : 'disabled'}>${busy === 'start' ? 'Le MJ prépare ta campagne...' : 'Ouvrir la campagne'}</button>`;
+}
+function trayHtml() {
+  return `<div class="sheet" role="dialog" aria-label="Dés"><div class="row"><h2 style="font-size:17px">Dés</h2><button class="btn ghost" data-a="tray">Fermer</button></div>
+    <div class="dgrid">${[4,6,8,10,12,20].map(n => `<button data-a="die" data-v="${n}">d${n}</button>`).join('')}</div>
+    <div class="dlog">${tray.log.length ? tray.log.slice(-1).map(x => `${esc(x.n)} : <b>${esc(x.r)}</b>`).join('') + (tray.log.length > 1 ? `<br>Avant : ${tray.log.slice(-6, -1).reverse().map(x => esc(x.n + ' ' + x.r)).join(' · ')}` : '') : 'Touche un dé pour le lancer.'}</div>
+    <button class="btn" style="width:100%;margin-top:10px" data-a="dsend" ${tray.log.length ? '' : 'disabled'}>Ajouter au message</button></div>`;
+}
+
+function render() {
+  const play = S.phase === 'play' && S.perso;
+  $('#hdr').classList.toggle('hide', !play);
+  $('#nav').classList.toggle('hide', !play);
+  $('#cmp').classList.toggle('hide', !(play && view === 'recit'));
+  $('#quick').classList.toggle('hide', !(play && view === 'recit'));
+  if (play) $('#hdr').innerHTML = header();
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+  const m = $('#main');
+  m.innerHTML = !ready ? '<div class="hero"><h1>Grimoire solo</h1><p class="think">Ouverture du grimoire</p></div>' : !play ? setup() : view === 'fiche' ? fiche() : view === 'monde' ? monde() : view === 'journal' ? journal() : recit();
+  $('#sendb').disabled = !!busy || !sample;
+  $('#tray').classList.toggle('hide', !tray.open);
+  if (tray.open) $('#tray').innerHTML = trayHtml();
+  if (play && view === 'recit') requestAnimationFrame(stick);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  const a = b.dataset.a, v = b.dataset.v, k = b.dataset.k, P = S.perso, D = S.draft;
+  if (a === 'tray') { tray.open = !tray.open; render(); return; }
+  if (a !== 'reset') resetArm = false;
+  switch (a) {
+    case 'tab': view = v; render(); $('#main').scrollTop = view === 'recit' ? 1e9 : 0; break;
+    case 'send': { const i = $('#in'); const t = i.value; if (!t.trim() || busy) return; i.value = ''; grow(); say(t); break; }
+    case 'say': say(b.dataset.t); break;
+    case 'roll': rollNow(); break;
+    case 'noroll': S.roll = null; save(); render(); $('#in').focus(); break;
+    case 'retry': failed = false; gm(); break;
+    case 'die': { const r = d(+v); tray.log.push({n:'d' + v, r}); if (tray.log.length > 20) tray.log.shift(); render(); break; }
+    case 'dsend': { const x = tray.log[tray.log.length - 1]; const i = $('#in'); i.value = (i.value ? i.value + ' ' : '') + `[${x.n} : ${x.r}]`; tray.open = false; render(); grow(); break; }
+    case 'pv': P.pv = Math.max(0, Math.min(P.pvMax, P.pv + +v)); save(); render(); break;
+    case 'or': P.or = Math.max(0, P.or + +v); save(); render(); break;
+    case 'del': P[k].splice(+v, 1); save(); render(); break;
+    case 'add': { const i = $('#add' + k); const t = i.value.trim(); if (!t) return; (P[k] = P[k] || []).push(t); save(); render(); break; }
+    case 'lvl': P.niveau = Number(P.niveau) + 1; P.pvMax += 3; P.pv += 3; S.msgs.push({r:'sys', t:`Niveau ${P.niveau} atteint : +3 PV max`}); save(); render(); break;
+    case 'fin': fin(); break;
+    case 'reset': if (!resetArm) { resetArm = true; render(); } else { resetArm = false; S = blank(); view = 'recit'; failed = false; save(); render(); $('#main').scrollTop = 0; } break;
+    case 'concepts': concepts(); break;
+    case 'pick': D.choix = +v; save(); render(); break;
+    case 'cls': { D.classe = v; CLASSES[v].forEach((n, i) => D.stats[STATS[i]] = n); save(); render(); break; }
+    case 'st': { const nv = +v, old = D.stats[k], other = STATS.find(s => s !== k && D.stats[s] === nv); if (other) D.stats[other] = old; D.stats[k] = nv; save(); render(); break; }
+    case 'start': start(); break;
+  }
+});
+$('#tray').addEventListener('click', e => { if (e.target.id === 'tray') { tray.open = false; render(); } });
+let typing;
+document.addEventListener('input', e => {
+  const f = e.target.dataset && e.target.dataset.f; if (!f) return;
+  S.draft[f] = e.target.value;
+  if (f === 'custom' && e.target.value.trim() && S.draft.choix >= 0) { S.draft.choix = -1; document.querySelectorAll('.opt').forEach(o => o.classList.remove('on')); }
+  clearTimeout(typing); typing = setTimeout(save, 800);
+});
+const grow = () => { const i = $('#in'); i.style.height = 'auto'; i.style.height = Math.min(130, i.scrollHeight) + 'px'; };
+$('#in').addEventListener('input', grow);
+$('#in').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#sendb').click(); } });
+
+(async () => {
+  try { const l = JSON.parse(localStorage.getItem(KEY) || 'null'); if (l && l.v === 1) S = l; } catch (e) {}
+  if (S.phase === 'play' && !S.perso) S.phase = 'setup';
+  const C = window.claude;
+  if (!C || !C.use) { ready = true; render(); return; }
+  const [smp, db, user] = await Promise.all([C.use('sample'), C.use('db'), C.use('user')].map(p => p.catch(() => null)));
+  sample = smp;
+  let uid = null;
+  try { uid = user ? await user.id() : null; } catch (e) {}
+  if (db && uid) {
+    try {
+      ref = db.doc('data/users/' + uid + '/campagne');
+      const snap = await Promise.race([ref.get(), new Promise((_, j) => setTimeout(() => j(new Error('timeout')), 10000))]);
+      store = 'cloud';
+      if (snap.exists) { const x = snap.data(); if (x && x.v === 1 && (x.t || 0) >= (S.t || 0)) S = JSON.parse(JSON.stringify(x)); else if (S.t) save(); }
+      else if (S.t) save();
+    } catch (e) { store = 'local'; }
+  }
+  ready = true; render();
+})();
+render();
+}
+</script>
+</body>
+</html>
